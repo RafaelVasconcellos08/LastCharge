@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 public class CameraFollow : MonoBehaviour
@@ -9,14 +8,23 @@ public class CameraFollow : MonoBehaviour
     [Header("Camera")]
     public float distancia = 5f;
     public float altura = 2f;
+    public float alturaMaximaCamera = 3.5f;
     public float sensibilidadeMouse = 3f;
     public float suavidade = 10f;
 
+    [Header("Colisão")]
+    public LayerMask camadasColisao = ~0;
+    public float raioColisao = 0.3f;
+    public float distanciaMinima = 0.5f;
+
     private float rotacaoHorizontal;
     private float rotacaoVertical = 15f;
+    private float distanciaAtual;
 
     void Start()
     {
+        distanciaAtual = distancia;
+
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
@@ -37,19 +45,50 @@ public class CameraFollow : MonoBehaviour
             0f
         );
 
-        Vector3 deslocamento = rotacao * new Vector3(0f, 0f, -distancia);
+        Vector3 pivo = jogador.position + Vector3.up * altura;
+        Vector3 direcao = rotacao * Vector3.back;
 
-        Vector3 posicaoDesejada = jogador.position
-            + Vector3.up * altura
-            + deslocamento;
+        float distanciaPermitida = CalcularDistanciaLivre(pivo, direcao);
 
-        transform.position = Vector3.Lerp(
-            transform.position,
-            posicaoDesejada,
-            suavidade * Time.deltaTime
+        if (distanciaPermitida < distanciaAtual)
+            distanciaAtual = distanciaPermitida;
+        else
+            distanciaAtual = Mathf.Lerp(
+                distanciaAtual,
+                distanciaPermitida,
+                suavidade * Time.deltaTime
+            );
+
+    Vector3 posicaoFinal = pivo + direcao * distanciaAtual;
+    posicaoFinal.y = Mathf.Min(posicaoFinal.y, jogador.position.y + alturaMaximaCamera);
+    transform.position = posicaoFinal;
+        transform.LookAt(pivo);
+    }
+
+    float CalcularDistanciaLivre(Vector3 origem, Vector3 direcao)
+    {
+        float menor = distancia;
+
+        RaycastHit[] hits = Physics.SphereCastAll(
+            origem,
+            raioColisao,
+            direcao,
+            distancia,
+            camadasColisao,
+            QueryTriggerInteraction.Ignore
         );
 
-        transform.LookAt(jogador.position + Vector3.up * altura);
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.transform.IsChildOf(jogador)) continue;
+            if (hit.collider.CompareTag("Player")) continue;
+            if (hit.distance <= 0f) continue;
+
+            if (hit.distance < menor)
+                menor = hit.distance;
+        }
+
+        return Mathf.Max(menor, distanciaMinima);
     }
 
     void OnApplicationFocus(bool foco)
