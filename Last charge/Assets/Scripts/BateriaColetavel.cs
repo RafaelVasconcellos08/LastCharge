@@ -30,6 +30,7 @@ public class BateriaColetavel : MonoBehaviour
         }
 
         gameManager.ColetarBateria();
+        AudioManager.Instance.TocarColetar();
         Destroy(gameObject);
     }
 }

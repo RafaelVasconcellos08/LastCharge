@@ -24,12 +24,24 @@ public class GameManager : MonoBehaviour
     public GameObject telaGameOver;
     public GameObject telaVitoria;
 
+    public int pontosPorVida = 100;
+
+    [Header("HUD")]
+    public HUDController hud;
+
     public bool jogoEncerrado = false;
 
     void Start()
     {
         Time.timeScale = 1f;
+
+        if (hud == null)
+            hud = new GameObject("HUD").AddComponent<HUDController>();
+
         AtualizarHUD();
+
+    telaGameOver.SetActive(false);
+    telaVitoria.SetActive(false);
 
         telaGameOver.SetActive(false);
         telaVitoria.SetActive(false);
@@ -47,6 +59,14 @@ public class GameManager : MonoBehaviour
         Debug.Log("Pontuacao: " + pontuacao);
 
         AtualizarHUD();
+    }
+
+    void MostrarResumo()
+    {
+        int pontosFinais = pontuacao + vidas * pontosPorVida;
+
+        if (hud != null)
+            hud.MostrarResumo(bateriasColetadas, totalBaterias, vidas, pontosPorVida, pontosFinais);
     }
 
     public void ReceberDano()
@@ -70,6 +90,7 @@ public class GameManager : MonoBehaviour
     {
         jogoEncerrado = true;
         telaGameOver.SetActive(true);
+        MostrarResumo();
         Time.timeScale = 0f;
 
         Cursor.lockState = CursorLockMode.None;
@@ -89,12 +110,13 @@ public class GameManager : MonoBehaviour
 
     void AtualizarHUD()
     {
-        textoBaterias.text = "Baterias: " +
-            bateriasColetadas + "/" + totalBaterias;
+        if (hud != null)
+            hud.Atualizar(vidas, bateriasColetadas, totalBaterias, pontuacao);
 
-        textoVidas.text = "Vidas: " + vidas;
-
-        textoPontuacao.text = "Pontuação: " + pontuacao;
+        // Esconde os textos antigos
+        if (textoBaterias != null) textoBaterias.gameObject.SetActive(false);
+        if (textoVidas != null) textoVidas.gameObject.SetActive(false);
+        if (textoPontuacao != null) textoPontuacao.gameObject.SetActive(false);
     }
     public void TentarVencer()
     {
@@ -106,6 +128,7 @@ public class GameManager : MonoBehaviour
             jogoEncerrado = true;
 
             telaVitoria.SetActive(true);
+            MostrarResumo();
 
             Time.timeScale = 0f;
             Cursor.lockState = CursorLockMode.None;
